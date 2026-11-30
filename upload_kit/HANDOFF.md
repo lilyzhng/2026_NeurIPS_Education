@@ -1,5 +1,7 @@
 # Upload handoff: NeurIPS 2026 Education Track, submission #2
 
+**Status 2026-11-29: both uploads are done.** OpenReview Camera Ready Revision submitted with the new ZIP (verified by re-download, SHA-256 matches). neurips.cc: Project Page set to the vercel.app site, poster `neurips_cc/poster-small.png` and thumbnail `neurips_cc/thumbnail-320x256.png` uploaded (the form requires at most 5120 x 2880 and a thumbnail of exactly 320 x 256). Only printing remains.
+
 Speculative Decoding: How It Evolved, When It Stays Lossless, and What's Next (Lily Zhang, Madison Kanna)
 
 Everything to upload is in this folder. Paths below are relative to it.
