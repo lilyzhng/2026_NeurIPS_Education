@@ -28,11 +28,10 @@ Open the Event Metadata for Authors link on that page.
 | Field | Value |
 |---|---|
 | Project Page | `https://neurips2026-speculative-decoding.vercel.app/` (replaces `https://openreview.net/forum?id=WWZJoOl2H1`) |
-| Poster image | `neurips_cc/poster.png` (3602 x 5019). If the form rejects the size, use `neurips_cc/poster-small.png` (2067 x 2880). |
-| Thumbnail | `neurips_cc/thumbnail.png` (320 x 446). If rejected, use `neurips_cc/thumbnail-small.png` (184 x 256). |
+| Poster image | `neurips_cc/poster-small.png` (2067 x 2880). The form accepts at most 5120 x 2880 and 10 MB. |
+| Thumbnail | `neurips_cc/thumbnail-320x256.png`. The form requires exactly 320 x 256. |
 
-The size limits of that form are only visible after login. Read them on the form before uploading and pick the matching file.
-Evidence from four posters other Education Track authors have already uploaded: none is taller than 2880 px (largest 2067 x 2880), so `poster-small.png` is the likely fit.
+`neurips_cc/poster.png` (3602 x 5019) is a higher-resolution copy for other uses; it is too tall for this form.
 After saving, reload the public page and confirm the Project Page button points to the vercel.app URL.
 
 ## 3. Print (not an upload)

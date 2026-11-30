@@ -18,6 +18,15 @@ Poster in this kit: `poster/poster-final.html` rendered to `print/poster-61x85cm
 | Teaching write-up PDF inside the ZIP | rebuilt from the current site, 35 pages, byline NeurIPS 2026 Education Track (accepted) |
 | `summary.pdf` | 2 pages, byte-identical to `submission/2_page_pdf/submission.pdf`, education final style |
 
+## Uploads, 2026-11-29
+
+| Where | What | How it was confirmed |
+|---|---|---|
+| OpenReview | Camera Ready Revision submitted with the new materials ZIP | attachment downloaded again: 25,317,524 bytes, SHA-256 equals `openreview/teaching_materials.zip`; forum shows Last Modified 29 Nov 2026 |
+| OpenReview | Summary PDF left in place | the PDF already on OpenReview is byte-identical to `openreview/summary.pdf` |
+| neurips.cc | Project Page set to https://neurips2026-speculative-decoding.vercel.app/ | the metadata page reports the new URL |
+| neurips.cc | Poster image and thumbnail | both downloaded again: SHA-256 equals `neurips_cc/poster-small.png` and `neurips_cc/thumbnail-320x256.png` |
+
 ## Independent reviews
 
 Four separate reviewer agents checked the poster against the tutorial source (every number, name, year and claim), the rendered layout, and this kit.
@@ -51,9 +60,8 @@ It lists 8 non-200 results and 1 missing local file. All were reviewed; none is 
 ```
 db5c3f301c47f3c1fffe697bb40ea681bcad69ed938001c38958deec3e19ee75  openreview/summary.pdf
 cbfd38f3ab23aecd3be1e5710015f66dffc83aa6fefd073b09c6f1d614aecfa0  openreview/teaching_materials.zip
-8a1b8f0dbadba7a64f23c0e7bf4b47451c99dc07c26ac8c25997883d84a45373  neurips_cc/poster.png
 2a5e41cb71f9f5f214b0f50f25513c66853f3f2846acc870be1d42bc8f76ccc4  neurips_cc/poster-small.png
-65489957cc451571fb3253d4adc1402b11c89a7c7e743d97fc8824345c701297  neurips_cc/thumbnail.png
-3fce2fec21bd6839c1cfdd1353b1649dbb4924ca89bf69e7ca7eaeb3765cc8a6  neurips_cc/thumbnail-small.png
+8a1b8f0dbadba7a64f23c0e7bf4b47451c99dc07c26ac8c25997883d84a45373  neurips_cc/poster.png
+fb07eee102de4f228c4b97812217faa092abbc474e0916a0552497165cb3085f  neurips_cc/thumbnail-320x256.png
 c410819a07665d59d7d5bf536a9ecd78f737a4f7f709827bdde03ec175278726  print/poster-61x85cm.pdf
 ```
