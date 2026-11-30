@@ -28,3 +28,6 @@ meeting_sync/
 # Local-only submission artifacts (2026-09-06)
 submission/teaching_materials.zip
 submission/openreview_form.md
+
+# Camera-ready upload kit (2026-11-29): the ZIP is rebuilt by scripts/build_camera_ready.sh
+upload_kit/openreview/teaching_materials.zip

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Speculative Decoding: How It Evolved, When It Stays Lossless, and What's Next</title>
+<link href="https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@font-face { font-family: 'ET Book'; font-weight: 400; src: url('https://lilyzh.ng/assets/fonts/et-book-roman.woff') format('woff'); }
+@font-face { font-family: 'ET Book'; font-weight: 700; src: url('https://lilyzh.ng/assets/fonts/et-book-bold.woff') format('woff'); }
+@font-face { font-family: 'ET Book'; font-style: italic; font-weight: 400; src: url('https://lilyzh.ng/assets/fonts/et-book-italic.woff') format('woff'); }
+@page { size: 610mm 850mm; margin: 0; }
+:root {
+  --bg: #F4F4F4; --panel: #FFFFFF; --tint: #EAF1EC;
+  --forest: #1f5c3d; --board: #12291d; --clay: #C4623F;
+  --ink: rgba(0,0,0,0.86); --text: rgba(0,0,0,0.78); --muted: rgba(0,0,0,0.56); --line: rgba(0,0,0,0.14);
+  --serif: 'ET Book', 'Iowan Old Style', Palatino, Georgia, serif;
+  --sans: Inter, system-ui, -apple-system, sans-serif;
+  --mono: 'Fragment Mono', Menlo, ui-monospace, monospace;
+  /* the whole type scale: seven sizes */
+  --t-title: 35mm; --t-sub: 14mm; --t-h2: 13.5mm; --t-h3: 9mm; --t-body: 6.5mm; --t-label: 4.9mm; --t-num: 15mm;
+  --col: 284;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 610mm; height: 850mm; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: var(--t-body); line-height: 1.3;
+       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 610mm; height: 850mm; padding: 12mm 16mm 10mm; display: flex; flex-direction: column; gap: 4.6mm; justify-content: space-between; overflow: hidden; }
+b { color: var(--ink); font-weight: 600; }
+.label { font-family: var(--mono); font-size: var(--t-label); letter-spacing: 0.04em; text-transform: uppercase; color: var(--forest); line-height: 1.25; }
+.label.q { color: var(--muted); }
+.label.raw { text-transform: none; letter-spacing: 0; }
+.muted { color: var(--muted); }
+.muted b { color: var(--ink); }
+.mid { font-family: var(--mono); font-size: var(--t-h3); line-height: 1.15; color: var(--forest); }
+.mid.bad { color: var(--clay); }
+.mid.flat { color: var(--ink); }
+
+/* header */
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; }
+h1 { font-family: var(--serif); font-weight: 700; font-size: var(--t-title); line-height: 1; letter-spacing: -0.02em; color: var(--board); white-space: nowrap; }
+.sub { font-family: var(--serif); font-style: italic; font-size: var(--t-sub); line-height: 1.12; color: var(--forest); margin-top: 3mm; white-space: nowrap; }
+.authors { font-family: var(--serif); font-size: var(--t-h3); color: var(--ink); margin-top: 5mm; }
+.qrs { display: flex; gap: 5mm; flex: none; align-items: center; }
+.qr { background: var(--panel); border: 0.4mm solid var(--line); border-radius: 3.5mm; padding: 5mm 5mm 3.5mm; display: flex; flex-direction: column; align-items: center; gap: 2.5mm; }
+.qr img { width: 42mm; height: 42mm; display: block; }
+.qr .label { text-align: center; text-transform: none; letter-spacing: 0; }
+
+/* stat strip */
+.why { display: grid; grid-template-columns: 206mm 1fr; gap: 10mm; align-items: stretch; }
+.problem { display: flex; flex-direction: column; justify-content: center; gap: 2.5mm; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+.stat { background: var(--panel); border: 0.4mm solid var(--line); border-radius: 3.5mm; padding: 3.5mm 4.5mm 4mm; }
+.stat .num { font-family: var(--mono); font-size: var(--t-num); line-height: 1.15; color: var(--forest); white-space: nowrap; }
+
+/* grid of four sections */
+.sec { display: flex; flex-direction: column; gap: 4.2mm; }
+.sechead { display: flex; align-items: baseline; gap: 4mm; border-bottom: 0.7mm solid var(--board); padding-bottom: 1.5mm; }
+.sechead .n { font-family: var(--mono); font-size: var(--t-h3); color: var(--forest); }
+h2 { font-family: var(--serif); font-size: var(--t-h2); line-height: 1.05; color: var(--board); font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-family: var(--serif); font-size: var(--t-h3); line-height: 1.15; color: var(--board); font-weight: 700; }
+.take { font-family: var(--serif); font-weight: 700; font-size: var(--t-h3); line-height: 1.15; color: var(--forest); }
+
+/* live chalk figures: each iframe is laid out 1100px wide (desktop layout); its 752px board starts 174px in */
+.chalk { --w: var(--col); width: calc(var(--w) * 1mm); height: calc(var(--h) * var(--w) * 1mm / 752); overflow: hidden; border-radius: 4mm; flex: none; }
+.chalk .scale { position: relative; width: 752px; height: calc(var(--h) * 1px); overflow: hidden; transform-origin: 0 0; transform: scale(calc(var(--w) * 3.779528 / 752)); }
+.chalk iframe { border: 0; width: 1100px; height: calc(var(--h) * 1px); margin-left: -174px; display: block; background: transparent; }
+/* covers the on-screen replay button, which has no meaning in print */
+.chalk .patch { position: absolute; right: 16px; bottom: var(--pb, 12px); width: 74px; height: 37px; background: #13291e; }
+
+/* metrics */
+.factors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+.factor { background: var(--tint); border-radius: 3mm; padding: 3mm 4.5mm 3.5mm; }
+.eq { background: var(--board); border-radius: 3mm; padding: 4mm 5.5mm; display: grid; grid-template-columns: auto 1fr; gap: 2mm 8mm; align-items: baseline; }
+.eq .f { font-family: var(--mono); font-size: var(--t-h3); color: #F5F4EF; white-space: nowrap; }
+.eq .d { font-size: var(--t-body); color: rgba(245,244,239,0.7); }
+.measured { display: grid; grid-template-columns: 1.45fr 0.6fr 1fr 1.05fr; gap: 4mm; }
+.m { background: var(--panel); border: 0.4mm solid var(--line); border-radius: 3mm; padding: 3mm 4.5mm 3.5mm; }
+.knob { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+.th { min-width: 0; background: var(--panel); border: 0.4mm solid var(--line); border-radius: 3mm; padding: 2.5mm; display: flex; flex-direction: column; gap: 1.5mm; }
+.shot { position: relative; height: 36mm; overflow: hidden; border-radius: 2mm; border: 0.3mm solid var(--line); background: #eee; }
+.shot iframe { position: absolute; top: 0; left: 0; border: 0; width: 520px; height: 330px; transform-origin: 0 0; transform: scale(calc(63.2 * 3.779528 / 520)); }
+
+/* how it evolved */
+.pair { display: grid; gap: 6mm; align-items: stretch; }
+.gens { display: flex; flex-direction: column; justify-content: space-between; }
+.gen { padding: 1.5mm 0 2mm; border-bottom: 0.3mm solid var(--line); }
+.gen:last-child { border-bottom: 0; }
+.gen h3 { white-space: nowrap; }
+
+/* lossless */
+.next { display: flex; flex-direction: column; gap: 4mm; flex: 1; }
+.nx { flex: 1; background: var(--tint); border-radius: 3mm; padding: 3mm 6mm; display: grid; grid-template-columns: 100mm 1fr; gap: 6mm; align-items: center; }
+
+/* v3 layout */
+.logo { display: flex; align-items: center; }
+.logo img { height: 40mm; width: auto; display: block; }
+.row2 { display: grid; grid-template-columns: repeat(2, calc(var(--col) * 1mm)); gap: 10mm; }
+.stack { display: flex; flex-direction: column; justify-content: space-between; gap: 6mm; }
+.thirds { display: grid; grid-template-columns: repeat(3, 186mm); gap: 10mm; align-items: start; }
+.panel { display: flex; flex-direction: column; gap: 3.5mm; }
+.radarwrap { background: var(--panel); border: 0.4mm solid var(--line); border-radius: 3.5mm; display: grid; grid-template-columns: 1fr 70mm; align-items: center; gap: 2mm; padding: 2mm 5mm 2mm 1mm; height: calc(440 * 186mm / 752); }
+.radarwrap img { width: 100%; height: 102mm; object-fit: contain; }
+.scores { display: flex; flex-direction: column; gap: 1.6mm; }
+.score { border-bottom: 0.3mm solid var(--line); padding-bottom: 1.4mm; }
+.score:last-child { border-bottom: 0; padding-bottom: 0; }
+
+/* cat/dog figure: both states side by side, each cropped to the middle of its slate, inside one wooden frame of the usual thickness */
+.reframe { width: 186mm; height: calc(440 * 186mm / 752); background: #7A5230; border-radius: 3.2mm; padding: 2.37mm; flex: none; }
+.reframe .board { width: 100%; height: 100%; display: flex; overflow: hidden; border-radius: 2mm; background: #12291d; }
+.reframe .slate { flex: 1; height: 100%; overflow: hidden; }
+.reframe .slate + .slate { border-left: 0.35mm dashed rgba(245,244,239,0.35); }
+.reframe .scale { width: 344px; height: 395px; overflow: hidden; transform-origin: 0 0; transform: scale(0.996); }
+.reframe iframe { border: 0; width: 1100px; height: 500px; margin: -9.6px 0 0 -378px; display: block; }
+.core { background: var(--board); color: #F5F4EF; border-radius: 3.5mm; padding: 4mm 5.5mm; display: flex; align-items: baseline; gap: 6mm; font-family: var(--serif); font-size: var(--t-h3); line-height: 1.2; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div>
+      <h1>Speculative Decoding</h1>
+      <div class="sub">How It Evolved, When It Stays Lossless, and What's Next</div>
+      <div class="authors">Lily Zhang · Madison Kanna · NeurIPS 2026</div>
+    </div>
+    <div class="qrs">
+      <div class="logo"><img src="assets/neurips-logo.svg" alt="NeurIPS logo"></div>
+      <div class="qr"><img src="qr/lily.svg" alt="QR code to Lily Zhang on X"><div class="label">Lily Zhang<br>@lily_gpupoor</div></div>
+      <div class="qr"><img src="qr/madison.svg" alt="QR code to Madison Kanna on X"><div class="label">Madison Kanna<br>@Madisonkanna</div></div>
+      <div class="qr"><img src="qr/site.svg" alt="QR code to the interactive tutorial"><div class="label">Interactive<br>tutorial</div></div>
+    </div>
+  </header>
+
+  <section class="why">
+    <div class="problem">
+      <h3>Every LLM you use generates one token at a time.</h3>
+      <div>This is autoregressive decoding, a major bottleneck of inference: producing n tokens takes n passes through a model with tens of billions of parameters. Today, speculative decoding runs under nearly every hosted LLM.</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="label q">OpenAI</div><div class="num">80%</div><div>cut in GPT-5.6 Luna prices, credited partly to a redesigned draft model</div></div>
+      <div class="stat"><div class="label q">Anthropic, up to</div><div class="num">2.5x</div><div>faster: fast mode serves the same Claude Opus model</div></div>
+      <div class="stat"><div class="label q">DeepSeek</div><div class="num">60-85%</div><div>faster per-user generation with DSpark over the MTP-1 baseline</div></div>
+      <div class="stat"><div class="label q">NVIDIA, up to</div><div class="num">15x</div><div>throughput with DFlash on Blackwell GPUs</div></div>
+    </div>
+  </section>
+
+  <div class="core"><span>Many tutorials explain speculative decoding. This one shows how each generation fixed the previous bottleneck, when it stays lossless, and what is next.</span></div>
+
+  <div class="row2">
+    <section class="sec">
+      <div class="sechead"><span class="n">1</span><h2>How it works</h2></div>
+      <div class="take">A draft model proposes the next few tokens, and the target model verifies these drafts.</div>
+      <div class="chalk" style="--h:448"><div class="scale"><iframe src="../submission/teaching_materials/interactive_site/figures/figure1_chalk.html?final=1"></iframe><div class="patch"></div></div></div>
+      <div class="muted"><b>Figure 1.</b> Vanilla decoding emits one token per target-model pass. Speculative decoding lets a draft model propose a short block, then verifies it with the target model.</div>
+      <div class="chalk" style="--h:296"><div class="scale"><iframe src="../submission/teaching_materials/interactive_site/figures/rejection_sampling_chalk-v1.html?final=1"></iframe><div class="patch"></div></div></div>
+      <div class="muted"><b>Figure 2.</b> Rejection sampling on one verify pass. Each draft token is accepted with probability min(1, p/q). A rejected token is resampled and the rest of the draft is discarded.</div>
+    </section>
+
+    <div class="stack">
+      <section class="sec">
+        <div class="sechead"><span class="n">2</span><h2>Metrics</h2></div>
+        <div class="take">Three deciding factors: drafting time, verification time, and acceptance length.</div>
+        <div class="factors">
+          <div class="factor"><div class="mid">τ</div>the average number of draft tokens accepted per verification pass</div>
+          <div class="factor"><div class="mid">T_draft</div>the time the draft model spends proposing tokens</div>
+          <div class="factor"><div class="mid">T_verify</div>the time the target model spends checking the proposed tokens</div>
+        </div>
+        <div class="eq">
+          <div class="f">L = (T_draft + T_verify) / τ</div><div class="d">per-token latency</div>
+          <div class="f">η = L_target / L</div><div class="d">decoding speedup</div>
+          <div class="f">tokens per second ≈ 1 / L</div><div class="d">the throughput the user feels</div>
+        </div>
+        <div class="measured">
+          <div class="m"><div class="label q raw">tok/s, Qwen3-8B on one H100</div><div class="mid">136.3 → 231.4</div></div>
+          <div class="m"><div class="label q raw">τ</div><div class="mid">≈ 3.5</div></div>
+          <div class="m"><div class="label q raw">T_draft + T_verify</div><div class="mid">≈ 15.1 ms</div></div>
+          <div class="m"><div class="label q raw">η with DSpark draft</div><div class="mid">1.70x</div></div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="sechead"><span class="n">3</span><h2>How it evolved</h2></div>
+        <div class="take">Four generations of speculative decoding models each remove one bottleneck.</div>
+        <div class="pair" style="grid-template-columns: 1fr 172mm;">
+          <div class="gens">
+            <div class="gen"><div class="label raw">longer acceptance length</div><h3>EAGLE-3 <span class="label q">2025</span></h3><div>a single draft layer that reuses the target model's hidden features</div></div>
+            <div class="gen"><div class="label raw">shorter drafting time</div><h3>DFlash <span class="label q">2026</span></h3><div>generates the whole block at once, instead of token by token</div></div>
+            <div class="gen"><div class="label raw">shorter verification time</div><h3>DSpark <span class="label q">2026</span></h3><div>verifies only the draft tokens that are worth it</div></div>
+            <div class="gen"><div class="label raw">longer acceptance length</div><h3>DFlash 2 <span class="label q">2026</span></h3><div>a path selector that picks coherent token sequences</div></div>
+          </div>
+          <div class="chalk" style="--w:172; --h:636"><div class="scale"><iframe src="../submission/teaching_materials/interactive_site/figures/figure6_chalk.html?final=1"></iframe><div class="patch"></div></div></div>
+        </div>
+        <div class="muted"><b>Figure 3.</b> The full decoding race. The EAGLE-3, DFlash, and DSpark lanes use the DeepSpec acceptance lengths on Qwen3-8B. DFlash 2's lane uses Inco's reported 2.7–3.4x range.</div>
+      </section>
+    </div>
+  </div>
+
+  <section class="sec">
+    <div class="sechead"><span class="n">4</span><h2>When it stays lossless</h2></div>
+    <div class="take">Even in the original papers, lossless is not unconditional. Evidence for losslessness is limited to the domains where it was tested.</div>
+    <div class="thirds">
+      <div class="panel">
+        <div class="reframe"><div class="board"><div class="slate"><div class="scale"><iframe src="figures/figure7_chalk_modes.html"></iframe></div></div><div class="slate"><div class="scale"><iframe src="figures/figure7_chalk_modes.html?mode=relax"></iframe></div></div></div></div>
+        <div class="muted"><b>Figure 4.</b> Rejection sampling keeps the draft aligned with the target. A relaxed rule follows the draft's preference.</div>
+      </div>
+      <div class="panel">
+        <div class="chalk" style="--w:186; --h:440"><div class="scale"><iframe src="../submission/teaching_materials/interactive_site/figures/figure9_chalk.html?final=1"></iframe></div></div>
+        <div class="muted"><b>Figure 5.</b> OpenRouter traffic by task type. 83% of tasks have never been measured.</div>
+      </div>
+      <div class="panel">
+        <div class="radarwrap">
+          <img src="../submission/teaching_materials/interactive_site/figures/fig_radar_spec_pilot.svg" alt="LosslessBench radar chart, Qwen3-8B with and without a DFlash draft across five domains">
+          <div class="scores">
+            <div class="score"><div class="label q">Creative writing</div><div class="mid bad">70 → 30</div></div>
+            <div class="score"><div class="label q">Frontend design</div><div class="mid bad">54.5 → 45.5</div></div>
+            <div class="score"><div class="label q">Guardrail</div><div class="mid flat">80 → 80</div></div>
+            <div class="score"><div class="label q">Agentic workflow</div><div class="mid">20.0 → 27.5</div></div>
+            <div class="score"><div class="label q">Coding</div><div class="mid flat">0 → 0</div></div>
+          </div>
+        </div>
+        <div class="muted"><b>Figure 6.</b> Qwen3-8B without → with the DFlash draft on LosslessBench. Axes are independently scaled.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="row2">
+    <section class="sec">
+      <div class="sechead"><span class="n">5</span><h2>Hands-on lab</h2></div>
+      <div class="take">Lowering the threshold trades losslessness for speed.</div>
+      <div class="knob">
+        <div class="th"><div class="label">threshold 1.0</div><div class="shot"><iframe src="../submission/teaching_materials/interactive_site/demo/knob_pages/th_1.0.html" scrolling="no"></iframe></div><div class="mid">τ 4.88</div></div>
+        <div class="th"><div class="label q">threshold 0.8</div><div class="shot"><iframe src="../submission/teaching_materials/interactive_site/demo/knob_pages/th_0.8.html" scrolling="no"></iframe></div><div class="mid">τ 5.85</div></div>
+        <div class="th"><div class="label q">threshold 0.6</div><div class="shot"><iframe src="../submission/teaching_materials/interactive_site/demo/knob_pages/th_0.6.html" scrolling="no"></iframe></div><div class="mid">τ 6.67</div></div>
+        <div class="th"><div class="label q">threshold 0.4</div><div class="shot"><iframe src="../submission/teaching_materials/interactive_site/demo/knob_pages/th_0.4.html" scrolling="no"></iframe></div><div class="mid">τ 7.22</div></div>
+      </div>
+      <div class="muted"><b>Figure 7.</b> The SGLang acceptance threshold on the LosslessBench frontend design task (L101, temperature 1).</div>
+    </section>
+
+    <section class="sec">
+      <div class="sechead"><span class="n">6</span><h2>What's next</h2></div>
+      <div class="take">The exciting new directions for speculative decoding.</div>
+      <div class="next">
+        <div class="nx"><h3>Multimodal speculative decoding</h3><div>Speculative decoding designed for language models can degrade on multimodal input.</div></div>
+        <div class="nx"><h3>From tokens to tool calls</h3><div>The same predict-then-verify idea extends one level up, to tool calls in agents.</div></div>
+        <div class="nx"><h3>Should the lab own inference acceleration?</h3><div>The model layer absorbs acceleration step by step.</div></div>
+      </div>
+    </section>
+  </div>
+
+</div>
+</body>
+</html>
